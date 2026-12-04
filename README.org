@@ -1,0 +1,131 @@
+#+TITLE: excali
+
+A fast command-line renderer for [[https://excalidraw.com][Excalidraw]] files. It converts
+=.excalidraw= files to PNG, SVG or PDF without a browser or Node.js.
+
+* Features
+
+- PNG, SVG and PDF output.
+- Hand-drawn look via [[https://crates.io/crates/roughr][roughr]] (a Rust port of rough.js, which Excalidraw
+  itself uses), seeded with each element's =seed= so output is deterministic.
+- Supports rectangles, diamonds, ellipses (sharp and rounded), lines, arrows
+  (curved and elbow) with all arrowhead types, freedraw, text, images (with
+  crop and flip), frames (with clipping), sticky notes, arrow labels, opacity,
+  rotation, fill styles (hachure, cross-hatch, zigzag, solid) and stroke
+  styles (solid, dashed, dotted).
+- Dark mode.
+- Excalidraw's fonts are bundled, so text looks right with no setup.
+- SVG output embeds the fonts it uses, subset to the characters drawn, so it
+  renders correctly anywhere.
+- Fast: a typical drawing renders in ~10 ms, and multiple files are rendered
+  in parallel.
+
+* Building
+
+Requires a recent stable Rust toolchain (edition 2024).
+
+#+begin_src sh
+cargo build --release
+# binary: target/release/excali
+#+end_src
+
+Or install it into =~/.cargo/bin=:
+
+#+begin_src sh
+cargo install --path .
+#+end_src
+
+* Usage
+
+#+begin_example
+excali [OPTIONS] <INPUTS>...
+#+end_example
+
+The output format is taken from =--format=, else from the =--output=
+extension, else defaults to PNG. Without =--output=, each input is written
+next to itself with the format's extension.
+
+** Examples
+
+#+begin_src sh
+# drawing.excalidraw -> drawing.png
+excali drawing.excalidraw
+
+# Format from the output extension
+excali drawing.excalidraw -o drawing.pdf
+excali drawing.excalidraw -o drawing.svg
+
+# Many files at once, rendered in parallel
+excali diagrams/*.excalidraw -f svg
+
+# 2x PNG, but never wider than 1200 px
+excali drawing.excalidraw -s 2 --max-width 1200
+
+# Dark mode, transparent background
+excali drawing.excalidraw --dark --transparent -o dark.png
+
+# stdin -> stdout
+cat drawing.excalidraw | excali - -f png > drawing.png
+#+end_src
+
+** Options
+
+| Option                   | Description                                                                                  |
+|--------------------------+----------------------------------------------------------------------------------------------|
+| =-o, --output <FILE>=    | Output file (=-= for stdout). Only valid with a single input.                                |
+| =-f, --format <FORMAT>=  | =png=, =svg= or =pdf=.                                                                       |
+| =-s, --scale <SCALE>=    | Scale factor for PNG output. Default: =1=.                                                   |
+| =--max-width <PX>=       | Shrink the output to at most this many pixels wide. Applied after =--scale=; never enlarges. Applies to all formats. |
+| =-p, --padding <PX>=     | Padding around the drawing. Default: =10=.                                                   |
+| =--background <COLOR>=   | Background color, overriding the file's background.                                          |
+| =--transparent=          | Render without a background.                                                                 |
+| =--dark=                 | Render in dark mode.                                                                         |
+| =--no-embed-fonts=       | Don't embed fonts in SVG output.                                                             |
+| =--font-dir <DIR>=       | Extra directory to load fonts from. Repeatable. These take precedence over the bundled fonts. |
+
+If any input fails, the others are still rendered, each error is reported,
+and the exit code is non-zero.
+
+* Fonts
+
+These fonts are compiled into the binary (see [[file:fonts/README.md][fonts/README.md]] for sources and
+the =fonts/= directory for their licenses):
+
+| Excalidraw font | Bundled font    | License |
+|-----------------+-----------------+---------|
+| Virgil          | Virgil          | OFL 1.1 |
+| Excalifont      | Excalifont      | OFL 1.1 |
+| Code            | Cascadia Code   | OFL 1.1 |
+| Nunito          | Nunito          | OFL 1.1 |
+| Lilita One      | Lilita One      | OFL 1.1 |
+| Comic Shanns    | Comic Shanns    | MIT     |
+| Liberation Sans | Liberation Sans | OFL 1.1 |
+| Helvetica       | /(system font)/ |         |
+
+System fonts are only scanned when a drawing needs them: Helvetica text,
+frame labels, or characters the bundled fonts don't cover (e.g. CJK, emoji).
+Scanning can take ~100 ms on machines with many fonts installed; otherwise
+it is skipped entirely.
+
+SVG output only embeds the bundled fonts, never system fonts.
+
+* How it works
+
+1. The =.excalidraw= JSON is parsed with serde.
+2. Each element is converted to SVG. The shape logic follows Excalidraw's own
+   renderer (roughness adjustment, corner radii, arrowhead geometry, text
+   baseline placement), with roughr generating the sketchy strokes and fills
+   and [[https://crates.io/crates/perfect_freehand][perfect_freehand]] generating freedraw strokes.
+3. For SVG output that document is written directly (with embedded fonts,
+   subset with [[https://crates.io/crates/fontcull][fontcull]]). For PNG and PDF it is parsed by [[https://crates.io/crates/usvg][usvg]] once and
+   rendered with [[https://crates.io/crates/resvg][resvg]] or converted with [[https://crates.io/crates/svg2pdf][svg2pdf]], so all three formats match.
+
+* Limitations
+
+- The sketchy wobble isn't pixel-identical to Excalidraw's own exports:
+  roughr uses a different random number generator than rough.js. Shapes,
+  sizes and styles match.
+- Sticky notes are drawn as plain rectangles using the colors stored in the
+  file; Excalidraw's exact styling for them isn't replicated.
+- Element links aren't rendered, and embeddables / iframes only get their
+  outline.
