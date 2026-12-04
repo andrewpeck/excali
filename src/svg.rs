@@ -269,7 +269,12 @@ fn render_element(
                 r#"<text x="0" y="-6" font-family="sans-serif" font-size="{FRAME_NAME_SIZE}" fill="{FRAME_NAME_COLOR}">{}</text>"#,
                 escape(name)
             );
-            local.add_rect(0.0, -6.0 - FRAME_NAME_SIZE, el.width, el.height + 6.0 + FRAME_NAME_SIZE);
+            local.add_rect(
+                0.0,
+                -6.0 - FRAME_NAME_SIZE,
+                el.width,
+                el.height + 6.0 + FRAME_NAME_SIZE,
+            );
         }
         _ => {}
     }
@@ -395,7 +400,9 @@ fn draw(out: &mut String, drawable: &Drawable<f64>, style: &Style, local: &mut B
     for set in &drawable.sets {
         match set.op_set_type {
             OpSetType::Path => {
-                let Some(stroke) = &style.stroke else { continue };
+                let Some(stroke) = &style.stroke else {
+                    continue;
+                };
                 let d = ops_to_d(set, local);
                 let _ = write!(
                     out,
@@ -411,7 +418,11 @@ fn draw(out: &mut String, drawable: &Drawable<f64>, style: &Style, local: &mut B
             OpSetType::FillPath => {
                 let Some(fill) = &style.fill else { continue };
                 let d = ops_to_d(set, local);
-                let _ = write!(out, r#"<path d="{d}" fill="{}" stroke="none"/>"#, escape(fill));
+                let _ = write!(
+                    out,
+                    r#"<path d="{d}" fill="{}" stroke="none"/>"#,
+                    escape(fill)
+                );
             }
             OpSetType::FillSketch => {
                 let Some(fill) = &style.fill else { continue };
@@ -447,7 +458,13 @@ fn shape_drawable(el: &Element) -> Drawable<f64> {
     let g = Generator::default();
     let (w, h) = (el.width, el.height);
     match el.kind.as_str() {
-        "ellipse" => g.ellipse(w / 2.0, h / 2.0, w, h, &Some(rough_options(el, false, true))),
+        "ellipse" => g.ellipse(
+            w / 2.0,
+            h / 2.0,
+            w,
+            h,
+            &Some(rough_options(el, false, true)),
+        ),
         "diamond" => {
             let (top_x, top_y) = ((w / 2.0).floor() + 1.0, 0.0);
             let (right_x, right_y) = (w, (h / 2.0).floor() + 1.0);
@@ -458,13 +475,32 @@ fn shape_drawable(el: &Element) -> Drawable<f64> {
                 let hr = corner_radius((right_y - top_y).abs(), el);
                 let d = format!(
                     "M {} {} L {} {} C {rx} {ry}, {rx} {ry}, {} {} L {} {} C {bx} {by}, {bx} {by}, {} {} L {} {} C {lx} {ly}, {lx} {ly}, {} {} L {} {} C {tx} {ty}, {tx} {ty}, {} {}",
-                    top_x + vr, top_y + hr, right_x - vr, right_y - hr,
-                    right_x - vr, right_y + hr, bottom_x + vr, bottom_y - hr,
-                    bottom_x - vr, bottom_y - hr, left_x + vr, left_y + hr,
-                    left_x + vr, left_y - hr, top_x - vr, top_y + hr,
-                    top_x + vr, top_y + hr,
-                    rx = right_x, ry = right_y, bx = bottom_x, by = bottom_y,
-                    lx = left_x, ly = left_y, tx = top_x, ty = top_y,
+                    top_x + vr,
+                    top_y + hr,
+                    right_x - vr,
+                    right_y - hr,
+                    right_x - vr,
+                    right_y + hr,
+                    bottom_x + vr,
+                    bottom_y - hr,
+                    bottom_x - vr,
+                    bottom_y - hr,
+                    left_x + vr,
+                    left_y + hr,
+                    left_x + vr,
+                    left_y - hr,
+                    top_x - vr,
+                    top_y + hr,
+                    top_x + vr,
+                    top_y + hr,
+                    rx = right_x,
+                    ry = right_y,
+                    bx = bottom_x,
+                    by = bottom_y,
+                    lx = left_x,
+                    ly = left_y,
+                    tx = top_x,
+                    ty = top_y,
                 );
                 g.path(d, &Some(rough_options(el, true, true)))
             } else {
@@ -483,7 +519,10 @@ fn shape_drawable(el: &Element) -> Drawable<f64> {
                 let r = corner_radius(w.min(h), el);
                 let d = format!(
                     "M {r} 0 L {} 0 Q {w} 0, {w} {r} L {w} {} Q {w} {h}, {} {h} L {r} {h} Q 0 {h}, 0 {} L 0 {r} Q 0 0, {r} 0",
-                    w - r, h - r, w - r, h - r
+                    w - r,
+                    h - r,
+                    w - r,
+                    h - r
                 );
                 g.path(d, &Some(rough_options(el, true, true)))
             } else {
@@ -515,13 +554,31 @@ fn elbow_path(pts: &[[f64; 2]], radius: f64) -> String {
         let corner = radius.min(dist(p, next) / 2.0).min(dist(p, prev) / 2.0);
         let offset = |q: [f64; 2]| -> [f64; 2] {
             if horizontal(p, q) {
-                [if q[0] < p[0] { p[0] - corner } else { p[0] + corner }, p[1]]
+                [
+                    if q[0] < p[0] {
+                        p[0] - corner
+                    } else {
+                        p[0] + corner
+                    },
+                    p[1],
+                ]
             } else {
-                [p[0], if q[1] < p[1] { p[1] - corner } else { p[1] + corner }]
+                [
+                    p[0],
+                    if q[1] < p[1] {
+                        p[1] - corner
+                    } else {
+                        p[1] + corner
+                    },
+                ]
             }
         };
         let (a, b) = (offset(prev), offset(next));
-        let _ = write!(d, " L {} {} Q {} {}, {} {}", a[0], a[1], p[0], p[1], b[0], b[1]);
+        let _ = write!(
+            d,
+            " L {} {} Q {} {}, {} {}",
+            a[0], a[1], p[0], p[1], b[0], b[1]
+        );
     }
     let last = pts[pts.len() - 1];
     let _ = write!(d, " L {} {}", last[0], last[1]);
@@ -537,7 +594,10 @@ fn render_linear(out: &mut String, el: &Element, canvas_bg: &str, local: &mut Bo
     let closed = el.kind == "line" && is_path_a_loop(&el.points);
 
     let drawable = if el.kind == "arrow" && el.elbowed {
-        g.path(elbow_path(&el.points, 16.0), &Some(rough_options(el, true, false)))
+        g.path(
+            elbow_path(&el.points, 16.0),
+            &Some(rough_options(el, true, false)),
+        )
     } else if el.roundness.is_none() {
         if closed {
             g.polygon(&pts, &Some(rough_options(el, false, true)))
@@ -557,7 +617,11 @@ fn render_linear(out: &mut String, el: &Element, canvas_bg: &str, local: &mut Bo
     if el.kind != "arrow" {
         return;
     }
-    let Some(path_set) = drawable.sets.iter().find(|s| s.op_set_type == OpSetType::Path) else {
+    let Some(path_set) = drawable
+        .sets
+        .iter()
+        .find(|s| s.op_set_type == OpSetType::Path)
+    else {
         return;
     };
     for (head, start) in [(&el.start_arrowhead, true), (&el.end_arrowhead, false)] {
@@ -613,10 +677,16 @@ fn arrowhead_points(el: &Element, set: &OpSet<f64>, head: &str, start: bool) -> 
     };
 
     let eq = |t: f64, a: f64, b: f64, c: f64, d: f64| {
-        (1.0 - t).powi(3) * d + 3.0 * t * (1.0 - t).powi(2) * c + 3.0 * t * t * (1.0 - t) * b + a * t.powi(3)
+        (1.0 - t).powi(3) * d
+            + 3.0 * t * (1.0 - t).powi(2) * c
+            + 3.0 * t * t * (1.0 - t) * b
+            + a * t.powi(3)
     };
     let (x2, y2) = if start { p0 } else { p3 };
-    let (x1, y1) = (eq(0.3, p0.0, p1.0, p2.0, p3.0), eq(0.3, p0.1, p1.1, p2.1, p3.1));
+    let (x1, y1) = (
+        eq(0.3, p0.0, p1.0, p2.0, p3.0),
+        eq(0.3, p0.1, p1.1, p2.1, p3.1),
+    );
 
     let distance = (x2 - x1).hypot(y2 - y1);
     if distance == 0.0 {
@@ -626,7 +696,11 @@ fn arrowhead_points(el: &Element, set: &OpSet<f64>, head: &str, start: bool) -> 
 
     let pts = &el.points;
     let n = pts.len();
-    let (c, p) = if start { (pts[0], pts[1]) } else { (pts[n - 1], pts[n - 2]) };
+    let (c, p) = if start {
+        (pts[0], pts[1])
+    } else {
+        (pts[n - 1], pts[n - 2])
+    };
     let length = (c[0] - p[0]).hypot(c[1] - p[1]);
 
     let diamond = head == "diamond" || head == "diamond_outline";
@@ -650,9 +724,17 @@ fn arrowhead_points(el: &Element, set: &OpSet<f64>, head: &str, start: bool) -> 
 
     if diamond {
         let (ox, oy) = if start {
-            rotate_rad((x2 + min_size * 2.0, y2), (x2, y2), (p[1] - y2).atan2(p[0] - x2))
+            rotate_rad(
+                (x2 + min_size * 2.0, y2),
+                (x2, y2),
+                (p[1] - y2).atan2(p[0] - x2),
+            )
         } else {
-            rotate_rad((x2 - min_size * 2.0, y2), (x2, y2), (y2 - p[1]).atan2(x2 - p[0]))
+            rotate_rad(
+                (x2 - min_size * 2.0, y2),
+                (x2, y2),
+                (y2 - p[1]).atan2(x2 - p[0]),
+            )
         };
         return Some(vec![x2, y2, x3, y3, ox, oy, x4, y4]);
     }
@@ -669,14 +751,20 @@ fn render_arrowhead(
     canvas_bg: &str,
     local: &mut Bounds,
 ) {
-    let Some(p) = arrowhead_points(el, set, head, start) else { return };
+    let Some(p) = arrowhead_points(el, set, head, start) else {
+        return;
+    };
     let g = Generator::default();
     let mut opts = rough_options(el, false, false);
     let roughness = opts.roughness.unwrap_or(0.0);
     let mut style = Style::outline(el);
     style.dash = None;
 
-    let outline_fill = if head.ends_with("_outline") { canvas_bg } else { el.stroke_color.as_str() };
+    let outline_fill = if head.ends_with("_outline") {
+        canvas_bg
+    } else {
+        el.stroke_color.as_str()
+    };
     let mut filled = |opts: &mut Options, max_roughness: f32| {
         opts.roughness = Some(roughness.min(max_roughness));
         opts.fill = Some(MARKER);
@@ -754,7 +842,10 @@ fn render_freedraw(out: &mut String, el: &Element, local: &mut Bounds) {
     let input: Vec<InputPoint> = if el.points.is_empty() {
         vec![InputPoint::Array([0.0, 0.0], Some(0.5))]
     } else if el.simulate_pressure {
-        el.points.iter().map(|p| InputPoint::Array(*p, None)).collect()
+        el.points
+            .iter()
+            .map(|p| InputPoint::Array(*p, None))
+            .collect()
     } else {
         el.points
             .iter()
@@ -788,7 +879,11 @@ fn render_freedraw(out: &mut String, el: &Element, local: &mut Bounds) {
         local.add(p[0], p[1]);
     }
     let _ = write!(d, "L{:.2} {:.2}Z", first[0], first[1]);
-    let _ = write!(out, r#"<path d="{d}" fill="{}" stroke="none"/>"#, escape(&el.stroke_color));
+    let _ = write!(
+        out,
+        r#"<path d="{d}" fill="{}" stroke="none"/>"#,
+        escape(&el.stroke_color)
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -821,7 +916,9 @@ fn render_text(out: &mut String, el: &Element) {
         return;
     }
     let family = el.font_family as u32;
-    let line_height_px = el.font_size * el.line_height.unwrap_or_else(|| default_line_height(family));
+    let line_height_px = el.font_size
+        * el.line_height
+            .unwrap_or_else(|| default_line_height(family));
     let (upm, asc, desc) = font_metrics(family);
     let em = el.font_size / upm;
     let vertical_offset = em * asc + (line_height_px - em * asc + em * desc) / 2.0;
@@ -853,7 +950,9 @@ fn render_text(out: &mut String, el: &Element) {
 // ---------------------------------------------------------------------------
 
 fn render_image(out: &mut String, el: &Element, scene: &Scene, dark: bool) {
-    let Some(file) = el.file_id.as_ref().and_then(|id| scene.files.get(id)) else { return };
+    let Some(file) = el.file_id.as_ref().and_then(|id| scene.files.get(id)) else {
+        return;
+    };
     if file.data_url.is_empty() {
         return;
     }
@@ -867,7 +966,10 @@ fn render_image(out: &mut String, el: &Element, scene: &Scene, dark: bool) {
     if dark && !is_svg {
         let _ = write!(out, r#"<g filter="{DARK_FILTER}">"#);
     }
-    let _ = write!(out, r#"<g transform="translate({tx:.2} {ty:.2}) scale({sx} {sy})">"#);
+    let _ = write!(
+        out,
+        r#"<g transform="translate({tx:.2} {ty:.2}) scale({sx} {sy})">"#
+    );
     let href = escape(&file.data_url);
     match el.crop {
         Some(c) if c.width > 0.0 && c.height > 0.0 => {
@@ -947,5 +1049,349 @@ impl Bounds {
             let (rx, ry) = rotate_rad((px, py), (cx, cy), angle);
             self.add(rx + x, ry + y);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use roughr::core::Op;
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-3
+    }
+
+    fn opts() -> RenderOptions {
+        RenderOptions {
+            padding: 10.0,
+            background: Some("#ffffff".into()),
+            dark: false,
+            scale: 1.0,
+            max_width: None,
+            embed_fonts: false,
+        }
+    }
+
+    fn render_json(json: &str, render_opts: &RenderOptions) -> String {
+        render(&crate::scene::parse(json).unwrap(), render_opts)
+    }
+
+    /// Value of attribute `name` on the root `<svg>` element.
+    fn root_attr(doc: &str, name: &str) -> String {
+        let root = &doc[..doc.find('>').unwrap()];
+        let start = root.find(&format!(" {name}=\"")).unwrap() + name.len() + 3;
+        root[start..].split('"').next().unwrap().to_string()
+    }
+
+    /// A straight path from (0, 0) to (`len`, 0), shaped like roughr output.
+    fn straight_set(len: f64) -> OpSet<f64> {
+        OpSet {
+            op_set_type: OpSetType::Path,
+            ops: vec![
+                Op {
+                    op: OpType::Move,
+                    data: vec![0.0, 0.0],
+                },
+                Op {
+                    op: OpType::BCurveTo,
+                    data: vec![len / 3.0, 0.0, len * 2.0 / 3.0, 0.0, len, 0.0],
+                },
+            ],
+            size: None,
+            path: None,
+        }
+    }
+
+    fn arrow(len: f64) -> Element {
+        Element {
+            kind: "arrow".into(),
+            width: len,
+            points: vec![[0.0, 0.0], [len, 0.0]],
+            ..Default::default()
+        }
+    }
+
+    const RECT_200X100: &str =
+        r#"{"elements":[{"type":"rectangle","x":0,"y":0,"width":200,"height":100,"roughness":0}]}"#;
+
+    // --- helpers -------------------------------------------------------------
+
+    #[test]
+    fn corner_radius_follows_roundness_type() {
+        let with = |kind, value| Element {
+            roundness: Some(crate::scene::Roundness { kind, value }),
+            ..Default::default()
+        };
+        assert_eq!(corner_radius(100.0, &Element::default()), 0.0);
+        assert_eq!(corner_radius(100.0, &with(1, None)), 25.0);
+        assert_eq!(corner_radius(100.0, &with(2, None)), 25.0);
+        // Adaptive: proportional below the cutoff (32 / 0.25 = 128), fixed above.
+        assert_eq!(corner_radius(100.0, &with(3, None)), 25.0);
+        assert_eq!(corner_radius(400.0, &with(3, None)), 32.0);
+        assert_eq!(corner_radius(400.0, &with(3, Some(10.0))), 10.0);
+    }
+
+    #[test]
+    fn adjust_roughness_reduces_small_shapes_only() {
+        let shape = |w, h| Element {
+            width: w,
+            height: h,
+            roughness: 2.0,
+            ..Default::default()
+        };
+        assert_eq!(adjust_roughness(&shape(100.0, 100.0)), 2.0);
+        assert_eq!(adjust_roughness(&shape(30.0, 30.0)), 1.0);
+        assert!(close(adjust_roughness(&shape(5.0, 5.0)), 2.0 / 3.0));
+    }
+
+    #[test]
+    fn is_transparent_detects_invisible_colors() {
+        assert!(is_transparent("transparent"));
+        assert!(is_transparent(""));
+        assert!(is_transparent("#ff000000"));
+        assert!(!is_transparent("#ff0000"));
+        assert!(!is_transparent("#ff0000ff"));
+    }
+
+    #[test]
+    fn escape_handles_xml_specials() {
+        assert_eq!(escape(r#"a<b & "c">"#), "a&lt;b &amp; &quot;c&quot;&gt;");
+    }
+
+    #[test]
+    fn is_path_a_loop_needs_three_points_and_close_ends() {
+        assert!(is_path_a_loop(&[[0.0, 0.0], [50.0, 0.0], [5.0, 5.0]]));
+        assert!(!is_path_a_loop(&[[0.0, 0.0], [50.0, 0.0], [50.0, 50.0]]));
+        assert!(!is_path_a_loop(&[[0.0, 0.0], [1.0, 1.0]]));
+    }
+
+    #[test]
+    fn elbow_path_rounds_corners() {
+        assert_eq!(
+            elbow_path(&[[0.0, 0.0], [100.0, 0.0]], 16.0),
+            "M 0 0 L 100 0"
+        );
+        assert_eq!(
+            elbow_path(&[[0.0, 0.0], [100.0, 0.0], [100.0, 100.0]], 16.0),
+            "M 0 0 L 84 0 Q 100 0, 100 16 L 100 100"
+        );
+        // The radius is capped at half the shorter adjacent segment.
+        assert_eq!(
+            elbow_path(&[[0.0, 0.0], [10.0, 0.0], [10.0, 100.0]], 16.0),
+            "M 0 0 L 5 0 Q 10 0, 10 5 L 10 100"
+        );
+    }
+
+    // --- arrowheads ----------------------------------------------------------
+
+    #[test]
+    fn arrowhead_arrow_at_end() {
+        let p = arrowhead_points(&arrow(100.0), &straight_set(100.0), "arrow", false).unwrap();
+        let (dx, dy) = (
+            25.0 * 20f64.to_radians().cos(),
+            25.0 * 20f64.to_radians().sin(),
+        );
+        assert!(
+            close(p[0], 100.0) && close(p[1], 0.0),
+            "tip at the end point"
+        );
+        assert!(close(p[2], 100.0 - dx) && close(p[3], dy));
+        assert!(close(p[4], 100.0 - dx) && close(p[5], -dy));
+    }
+
+    #[test]
+    fn arrowhead_arrow_at_start_points_backwards() {
+        let p = arrowhead_points(&arrow(100.0), &straight_set(100.0), "arrow", true).unwrap();
+        assert!(
+            close(p[0], 0.0) && close(p[1], 0.0),
+            "tip at the start point"
+        );
+        assert!(p[2] > 0.0 && p[4] > 0.0, "barbs trail into the line");
+    }
+
+    #[test]
+    fn arrowhead_shrinks_on_short_segments() {
+        // Size is capped at half the last segment: min(25, 20 * 0.5) = 10.
+        let p = arrowhead_points(&arrow(20.0), &straight_set(20.0), "arrow", false).unwrap();
+        assert!(close(p[2], 20.0 - 10.0 * 20f64.to_radians().cos()));
+    }
+
+    #[test]
+    fn arrowhead_dot_returns_diameter() {
+        let p = arrowhead_points(&arrow(100.0), &straight_set(100.0), "dot", false).unwrap();
+        // 15 (dot size) + stroke width (1) - 2
+        assert_eq!(p.len(), 3);
+        assert!(close(p[2], 14.0));
+    }
+
+    #[test]
+    fn arrowhead_diamond_has_opposite_point() {
+        let p = arrowhead_points(&arrow(100.0), &straight_set(100.0), "diamond", false).unwrap();
+        assert_eq!(p.len(), 8);
+        // Opposite point is 2 * 12 behind the tip.
+        assert!(close(p[4], 76.0) && close(p[5], 0.0));
+    }
+
+    #[test]
+    fn arrowhead_bar_is_perpendicular() {
+        let p = arrowhead_points(&arrow(100.0), &straight_set(100.0), "bar", false).unwrap();
+        assert!(close(p[2], 100.0) && close(p[4], 100.0));
+        assert!(close(p[3], -p[5]));
+    }
+
+    // --- bounds --------------------------------------------------------------
+
+    #[test]
+    fn bounds_apply_rotation() {
+        let mut local = Bounds::default();
+        local.add_rect(0.0, 0.0, 100.0, 20.0);
+        let mut b = Bounds::default();
+        b.merge_transformed(&local, 0.0, 0.0, PI / 2.0, 50.0, 10.0);
+        let (x0, y0, x1, y1) = b.get().unwrap();
+        assert!(close(x1 - x0, 20.0) && close(y1 - y0, 100.0));
+    }
+
+    // --- render --------------------------------------------------------------
+
+    #[test]
+    fn empty_scene_is_just_padding() {
+        let doc = render_json(r#"{"elements":[]}"#, &opts());
+        assert_eq!(root_attr(&doc, "width"), "20");
+        assert_eq!(root_attr(&doc, "height"), "20");
+    }
+
+    #[test]
+    fn deleted_elements_are_skipped() {
+        let deleted =
+            r#"{"elements":[{"type":"rectangle","width":100,"height":100,"isDeleted":true}]}"#;
+        assert_eq!(
+            render_json(deleted, &opts()),
+            render_json(r#"{"elements":[]}"#, &opts())
+        );
+    }
+
+    #[test]
+    fn size_is_drawing_plus_padding() {
+        let doc = render_json(RECT_200X100, &opts());
+        assert_eq!(root_attr(&doc, "width"), "220");
+        assert_eq!(root_attr(&doc, "height"), "120");
+        assert_eq!(root_attr(&doc, "viewBox"), "0 0 220 120");
+    }
+
+    #[test]
+    fn scale_and_max_width() {
+        let size = |scale, max_width| {
+            let doc = render_json(
+                RECT_200X100,
+                &RenderOptions {
+                    scale,
+                    max_width,
+                    ..opts()
+                },
+            );
+            (root_attr(&doc, "width"), root_attr(&doc, "height"))
+        };
+        assert_eq!(size(2.0, None), ("440".into(), "240".into()));
+        assert_eq!(size(1.0, Some(110.0)), ("110".into(), "60".into()));
+        // Applied after scale.
+        assert_eq!(size(2.0, Some(330.0)), ("330".into(), "180".into()));
+        // Never enlarges.
+        assert_eq!(size(1.0, Some(1000.0)), ("220".into(), "120".into()));
+    }
+
+    #[test]
+    fn background_and_dark_mode() {
+        let doc = render_json(RECT_200X100, &opts());
+        assert!(doc.contains(r##"fill="#ffffff""##));
+        assert!(!doc.contains(DARK_FILTER));
+
+        let doc = render_json(
+            RECT_200X100,
+            &RenderOptions {
+                background: None,
+                dark: true,
+                ..opts()
+            },
+        );
+        assert!(!doc.contains(r##"fill="#ffffff""##));
+        assert!(doc.contains(DARK_FILTER));
+    }
+
+    #[test]
+    fn opacity_is_applied() {
+        let json = r#"{"elements":[{"type":"rectangle","width":10,"height":10,"opacity":50}]}"#;
+        assert!(render_json(json, &opts()).contains(r#"opacity="0.50""#));
+    }
+
+    #[test]
+    fn text_lines_are_escaped_and_positioned() {
+        let json = r#"{"elements":[{"type":"text","width":100,"height":50,"text":"a<b\n& c",
+            "fontSize":20,"fontFamily":5,"lineHeight":1.25,"textAlign":"center"}]}"#;
+        let doc = render_json(json, &opts());
+        // Baseline from Excalifont metrics: 0.02 * 886 + (25 - 17.72 - 7.48) / 2
+        assert!(
+            doc.contains(r#"<text x="50.00" y="17.62">a&lt;b</text>"#),
+            "{doc}"
+        );
+        assert!(doc.contains(r#"<text x="50.00" y="42.62">&amp; c</text>"#));
+        assert!(doc.contains(r#"text-anchor="middle""#));
+    }
+
+    #[test]
+    fn frame_children_are_clipped() {
+        let json = r#"{"elements":[
+            {"type":"frame","id":"f","width":100,"height":100},
+            {"type":"rectangle","id":"r","x":50,"y":50,"width":100,"height":100,"frameId":"f"}]}"#;
+        let doc = render_json(json, &opts());
+        assert!(doc.contains(r#"<clipPath id="frame-clip-0">"#));
+        assert!(doc.contains(r#"clip-path="url(#frame-clip-0)""#));
+    }
+
+    #[test]
+    fn arrow_labels_mask_the_arrow() {
+        let json = r#"{"elements":[
+            {"type":"arrow","id":"a","width":200,"points":[[0,0],[200,0]]},
+            {"type":"text","id":"t","x":80,"y":-10,"width":40,"height":20,"text":"hi","containerId":"a"}]}"#;
+        let doc = render_json(json, &opts());
+        assert!(doc.contains(r#"<mask id="arrow-label-mask-"#));
+        assert!(doc.contains(r#"mask="url(#arrow-label-mask-"#));
+    }
+
+    #[test]
+    fn fonts_are_embedded_only_when_requested_and_used() {
+        let json = r#"{"elements":[{"type":"text","width":100,"height":25,"text":"hello","fontFamily":5}]}"#;
+        assert!(!render_json(json, &opts()).contains("@font-face"));
+
+        let doc = render_json(
+            json,
+            &RenderOptions {
+                embed_fonts: true,
+                ..opts()
+            },
+        );
+        assert!(doc.contains(r#"font-family:"Excalifont""#));
+        // Virgil is only a fallback and Excalifont covers every character.
+        assert!(!doc.contains(r#"font-family:"Virgil""#));
+    }
+
+    #[test]
+    fn used_font_chars_skips_invisible_text() {
+        let scene = crate::scene::parse(
+            r#"{"elements":[
+                {"type":"text","text":"ab","fontFamily":5},
+                {"type":"text","text":"zz","fontFamily":5,"strokeColor":"transparent"},
+                {"type":"text","text":"cd","fontFamily":2}]}"#,
+        )
+        .unwrap();
+        let elements: Vec<&Element> = scene.elements.iter().collect();
+        let used = used_font_chars(&elements);
+        assert_eq!(used.len(), 1);
+        assert_eq!(used["Excalifont"], HashSet::from(['a', 'b']));
+    }
+
+    #[test]
+    fn output_is_deterministic() {
+        let json = include_str!("../tests/fixtures/shapes.excalidraw");
+        assert_eq!(render_json(json, &opts()), render_json(json, &opts()));
     }
 }

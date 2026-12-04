@@ -191,7 +191,11 @@ fn render_file(
             padding: cli.padding,
             background,
             dark: cli.dark,
-            scale: if format == Format::Png { cli.scale } else { 1.0 },
+            scale: if format == Format::Png {
+                cli.scale
+            } else {
+                1.0
+            },
             max_width: cli.max_width,
             embed_fonts: format == Format::Svg && !cli.no_embed_fonts,
         },
@@ -221,4 +225,24 @@ fn render_file(
             .with_context(|| format!("cannot write {}", out_path.display()))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory;
+
+    #[test]
+    fn cli_definition_is_valid() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn format_from_extension() {
+        assert_eq!(Format::from_path(Path::new("a.png")), Some(Format::Png));
+        assert_eq!(Format::from_path(Path::new("dir/a.SVG")), Some(Format::Svg));
+        assert_eq!(Format::from_path(Path::new("a.pdf")), Some(Format::Pdf));
+        assert_eq!(Format::from_path(Path::new("a.txt")), None);
+        assert_eq!(Format::from_path(Path::new("a")), None);
+    }
 }

@@ -25,6 +25,10 @@ pub fn png(tree: &usvg::Tree) -> Result<Vec<u8>> {
 }
 
 pub fn pdf(tree: &usvg::Tree) -> Result<Vec<u8>> {
-    svg2pdf::to_pdf(tree, svg2pdf::ConversionOptions::default(), svg2pdf::PageOptions::default())
-        .map_err(|e| anyhow!("PDF conversion failed: {e}"))
+    svg2pdf::to_pdf(
+        tree,
+        svg2pdf::ConversionOptions::default(),
+        svg2pdf::PageOptions::default(),
+    )
+    .map_err(|e| anyhow!("PDF conversion failed: {e}"))
 }

@@ -161,3 +161,63 @@ where
 pub fn parse(json: &str) -> serde_json::Result<Scene> {
     serde_json::from_str(json)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_fields_use_defaults() {
+        let scene = parse(r#"{"elements":[{"type":"rectangle"}]}"#).unwrap();
+        let el = &scene.elements[0];
+        assert_eq!(el.kind, "rectangle");
+        assert_eq!(el.stroke_color, "#1e1e1e");
+        assert_eq!(el.background_color, "transparent");
+        assert_eq!(el.opacity, 100.0);
+        assert_eq!(el.roughness, 1.0);
+        assert!(!el.is_deleted);
+        assert!(scene.files.is_empty());
+        assert!(scene.app_state.view_background_color.is_none());
+    }
+
+    #[test]
+    fn nulls_are_accepted() {
+        let scene = parse(
+            r#"{"appState":{"viewBackgroundColor":null},"elements":[{"type":"arrow",
+                "roundness":null,"frameId":null,"startArrowhead":null,"endArrowhead":"arrow",
+                "lineHeight":null,"containerId":null,"fileId":null,"scale":null,"crop":null}]}"#,
+        )
+        .unwrap();
+        let el = &scene.elements[0];
+        assert!(el.roundness.is_none() && el.frame_id.is_none() && el.start_arrowhead.is_none());
+        assert_eq!(el.end_arrowhead.as_deref(), Some("arrow"));
+    }
+
+    #[test]
+    fn real_world_fields_parse() {
+        let scene = parse(
+            r##"{"type":"excalidraw","version":2,"unknownField":1,
+                "appState":{"viewBackgroundColor":"#fff","gridSize":null},
+                "files":{"f1":{"mimeType":"image/png","dataURL":"data:image/png;base64,AAAA"}},
+                "elements":[{"type":"line","seed":123.0,"roundness":{"type":2},
+                    "points":[[0,0],[10.5,20]],"boundElements":[{"type":"text","id":"t"}]}]}"##,
+        )
+        .unwrap();
+        let el = &scene.elements[0];
+        assert_eq!(el.seed, 123.0);
+        assert_eq!(el.roundness.unwrap().kind, 2);
+        assert_eq!(el.points, vec![[0.0, 0.0], [10.5, 20.0]]);
+        assert_eq!(scene.files["f1"].data_url, "data:image/png;base64,AAAA");
+    }
+
+    #[test]
+    fn missing_elements_is_an_empty_scene() {
+        assert!(parse("{}").unwrap().elements.is_empty());
+    }
+
+    #[test]
+    fn invalid_json_is_an_error() {
+        assert!(parse("not json").is_err());
+        assert!(parse(r#"{"elements":{}}"#).is_err());
+    }
+}

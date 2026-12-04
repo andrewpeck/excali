@@ -23,15 +23,44 @@ impl Font {
     }
 }
 
-pub const VIRGIL: Font = Font { name: "Virgil", data: include_bytes!("../fonts/Virgil-Regular.ttf") };
-pub const EXCALIFONT: Font = Font { name: "Excalifont", data: include_bytes!("../fonts/Excalifont-Regular.ttf") };
-pub const CASCADIA: Font = Font { name: "Cascadia Code", data: include_bytes!("../fonts/CascadiaCode-Regular.ttf") };
-pub const NUNITO: Font = Font { name: "Nunito", data: include_bytes!("../fonts/Nunito-Regular.ttf") };
-pub const LILITA: Font = Font { name: "Lilita One", data: include_bytes!("../fonts/LilitaOne-Regular.ttf") };
-pub const COMIC_SHANNS: Font = Font { name: "Comic Shanns", data: include_bytes!("../fonts/ComicShanns-Regular.ttf") };
-pub const LIBERATION_SANS: Font = Font { name: "Liberation Sans", data: include_bytes!("../fonts/LiberationSans-Regular.ttf") };
+pub const VIRGIL: Font = Font {
+    name: "Virgil",
+    data: include_bytes!("../fonts/Virgil-Regular.ttf"),
+};
+pub const EXCALIFONT: Font = Font {
+    name: "Excalifont",
+    data: include_bytes!("../fonts/Excalifont-Regular.ttf"),
+};
+pub const CASCADIA: Font = Font {
+    name: "Cascadia Code",
+    data: include_bytes!("../fonts/CascadiaCode-Regular.ttf"),
+};
+pub const NUNITO: Font = Font {
+    name: "Nunito",
+    data: include_bytes!("../fonts/Nunito-Regular.ttf"),
+};
+pub const LILITA: Font = Font {
+    name: "Lilita One",
+    data: include_bytes!("../fonts/LilitaOne-Regular.ttf"),
+};
+pub const COMIC_SHANNS: Font = Font {
+    name: "Comic Shanns",
+    data: include_bytes!("../fonts/ComicShanns-Regular.ttf"),
+};
+pub const LIBERATION_SANS: Font = Font {
+    name: "Liberation Sans",
+    data: include_bytes!("../fonts/LiberationSans-Regular.ttf"),
+};
 
-pub const BUNDLED: [&Font; 7] = [&VIRGIL, &EXCALIFONT, &CASCADIA, &NUNITO, &LILITA, &COMIC_SHANNS, &LIBERATION_SANS];
+pub const BUNDLED: [&Font; 7] = [
+    &VIRGIL,
+    &EXCALIFONT,
+    &CASCADIA,
+    &NUNITO,
+    &LILITA,
+    &COMIC_SHANNS,
+    &LIBERATION_SANS,
+];
 
 /// Bundled fonts that an Excalidraw `fontFamily` id resolves to, in order.
 pub fn bundled_for(id: u32) -> &'static [&'static Font] {
@@ -74,12 +103,16 @@ pub fn needs_system_fonts(scene: &Scene) -> bool {
         .collect();
     let covered = |c: char| c.is_whitespace() || faces.iter().any(|f| f.glyph_index(c).is_some());
 
-    scene.elements.iter().filter(|e| !e.is_deleted).any(|e| match e.kind.as_str() {
-        "text" => bundled_for(e.font_family as u32).is_empty() || !e.text.chars().all(covered),
-        // Frame names use a generic system font.
-        "frame" | "magicframe" => true,
-        _ => false,
-    })
+    scene
+        .elements
+        .iter()
+        .filter(|e| !e.is_deleted)
+        .any(|e| match e.kind.as_str() {
+            "text" => bundled_for(e.font_family as u32).is_empty() || !e.text.chars().all(covered),
+            // Frame names use a generic system font.
+            "frame" | "magicframe" => true,
+            _ => false,
+        })
 }
 
 /// Builds a font database from any extra directories, the bundled fonts and,
@@ -114,9 +147,26 @@ pub fn database(font_dirs: &[PathBuf], system: bool) -> fontdb::Database {
             .map(|s| s.to_string())
     };
 
-    let sans = ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans", "Noto Sans"];
-    let serif = ["Times New Roman", "Liberation Serif", "DejaVu Serif", "Noto Serif"];
-    let mono = ["Cascadia Code", "Courier New", "Liberation Mono", "DejaVu Sans Mono", "Noto Sans Mono"];
+    let sans = [
+        "Arial",
+        "Helvetica",
+        "Liberation Sans",
+        "DejaVu Sans",
+        "Noto Sans",
+    ];
+    let serif = [
+        "Times New Roman",
+        "Liberation Serif",
+        "DejaVu Serif",
+        "Noto Serif",
+    ];
+    let mono = [
+        "Cascadia Code",
+        "Courier New",
+        "Liberation Mono",
+        "DejaVu Sans Mono",
+        "Noto Sans Mono",
+    ];
     if let Some(f) = pick(&db, &sans) {
         db.set_sans_serif_family(f);
     }
@@ -134,9 +184,12 @@ pub fn database(font_dirs: &[PathBuf], system: bool) -> fontdb::Database {
 pub fn font_face_css(used: &HashMap<&str, HashSet<char>>) -> String {
     let mut css = String::new();
     for font in BUNDLED {
-        let Some(chars) = used.get(font.name) else { continue };
+        let Some(chars) = used.get(font.name) else {
+            continue;
+        };
         // Fall back to the whole font rather than dropping it.
-        let data = fontcull::subset_font_data(font.data, chars, &[]).unwrap_or_else(|_| font.data.to_vec());
+        let data = fontcull::subset_font_data(font.data, chars, &[])
+            .unwrap_or_else(|_| font.data.to_vec());
         let _ = write!(
             css,
             r#"@font-face{{font-family:"{}";src:url(data:font/ttf;base64,{}) format("truetype");}}"#,
@@ -145,4 +198,96 @@ pub fn font_face_css(used: &HashMap<&str, HashSet<char>>) -> String {
         );
     }
     css
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scene(json: &str) -> Scene {
+        crate::scene::parse(json).unwrap()
+    }
+
+    #[test]
+    fn bundled_for_maps_family_ids() {
+        assert_eq!(bundled_for(1)[0].name, "Virgil");
+        assert_eq!(bundled_for(5)[0].name, "Excalifont");
+        assert_eq!(bundled_for(3)[0].name, "Cascadia Code");
+        assert!(bundled_for(2).is_empty(), "Helvetica is a system font");
+        // Unknown ids fall back to Excalifont, Excalidraw's default.
+        assert_eq!(bundled_for(42)[0].name, "Excalifont");
+    }
+
+    #[test]
+    fn every_bundled_family_resolves_without_system_fonts() {
+        let db = database(&[], false);
+        for id in [1, 3, 5, 6, 7, 8, 9] {
+            let names: Vec<&str> = css_family(id).split(", ").collect();
+            let families: Vec<fontdb::Family> =
+                names.iter().map(|n| fontdb::Family::Name(n)).collect();
+            let query = fontdb::Query {
+                families: &families,
+                ..Default::default()
+            };
+            assert!(
+                db.query(&query).is_some(),
+                "family {id} ({names:?}) not found"
+            );
+        }
+    }
+
+    #[test]
+    fn covers_checks_the_cmap() {
+        assert!(EXCALIFONT.covers('a'));
+        assert!(!EXCALIFONT.covers('你'));
+    }
+
+    #[test]
+    fn needs_system_fonts_only_when_bundled_fonts_fall_short() {
+        let text = |family: u32, s: &str| {
+            scene(&format!(
+                r#"{{"elements":[{{"type":"text","text":"{s}","fontFamily":{family}}}]}}"#
+            ))
+        };
+        assert!(!needs_system_fonts(&scene(
+            r#"{"elements":[{"type":"rectangle"}]}"#
+        )));
+        assert!(!needs_system_fonts(&text(5, "Hello world")));
+        assert!(!needs_system_fonts(&text(3, "fn main() {}")));
+        assert!(needs_system_fonts(&text(2, "Helvetica")));
+        assert!(needs_system_fonts(&text(5, "你好")));
+        assert!(needs_system_fonts(&scene(
+            r#"{"elements":[{"type":"frame"}]}"#
+        )));
+        assert!(!needs_system_fonts(&scene(
+            r#"{"elements":[{"type":"text","text":"x","fontFamily":2,"isDeleted":true}]}"#
+        )));
+    }
+
+    #[test]
+    fn font_face_css_subsets_used_fonts() {
+        assert_eq!(font_face_css(&HashMap::new()), "");
+
+        let used = HashMap::from([("Excalifont", HashSet::from(['a', 'b']))]);
+        let css = font_face_css(&used);
+        assert!(
+            css.starts_with(r#"@font-face{font-family:"Excalifont";src:url(data:font/ttf;base64,"#)
+        );
+
+        let b64 = css
+            .split("base64,")
+            .nth(1)
+            .unwrap()
+            .split(')')
+            .next()
+            .unwrap();
+        let data = BASE64.decode(b64).unwrap();
+        assert!(
+            data.len() < EXCALIFONT.data.len() / 4,
+            "font should be subset"
+        );
+        let face = ttf_parser::Face::parse(&data, 0).unwrap();
+        assert!(face.glyph_index('a').is_some() && face.glyph_index('b').is_some());
+        assert!(face.glyph_index('z').is_none());
+    }
 }
